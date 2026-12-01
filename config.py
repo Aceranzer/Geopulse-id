@@ -14,4 +14,3 @@ GEOJSON = DATA_DIR / "kecamatan_poly.geojson"
 METRICS_JSON = DATA_DIR / "metrics.json"
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "")            # wajib diisi di produksi
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")    # kosong = halaman admin dinonaktifkan

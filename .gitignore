@@ -1,7 +1,19 @@
+# Data turunan (dibuat ulang oleh notebook 01-04)
 /data/processed
 /data/interim
 /data/raw/*_files/
+
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
+
+# Cache alat
 .ipynb_checkpoints/
+.pytest_cache/
+
+# Rahasia dan berkas sistem
 .env
+.DS_Store
+Thumbs.db

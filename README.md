@@ -42,7 +42,7 @@ Geopulse-id/
 ### 1. Instalasi Dependensi
 ```bash
 python -m venv .venv
-.venv\Scriptsctivate          # Linux/Mac: source .venv/bin/activate
+.venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 Penting: nama folder `data/raw` huruf kecil semua (sistem Linux membedakan huruf besar/kecil).
