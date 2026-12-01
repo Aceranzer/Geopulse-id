@@ -74,7 +74,7 @@ Geopulse-id/
 pip install pandas numpy scikit-learn scipy geopandas matplotlib seaborn lxml jupyter ipykernel
 =======
 python -m venv .venv
-.venv\Scriptsctivate          # Linux/Mac: source .venv/bin/activate
+.venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
 >>>>>>> origin/bobot-aktif
 ```

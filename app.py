@@ -1,5 +1,6 @@
 """Website Geopulse-ID (Flask). Semua angka dibaca dari file di folder data/."""
 
+import base64
 import hashlib
 import json
 import re
@@ -12,9 +13,8 @@ import pandas as pd
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, url_for
 
 import config
-from src.pipeline import (CLUSTER_COLORS, CLUSTER_NAMES, CRIT_COLS, CRITERIA, K_FINAL, SILHOUETTE_BATAS,
-                          W_EXPERT, run_pipeline)
-from src.pipeline import CLUSTER_FEATURES, SEED, _order_labels, build_features
+from src.pipeline import (CLUSTER_COLORS, CLUSTER_FEATURES, CLUSTER_NAMES, CRIT_COLS, CRITERIA, K_FINAL,
+                          SEED, SILHOUETTE_BATAS, W_EXPERT, _order_labels, build_features, run_pipeline)
 from src.recommend import CATATAN_VALIDASI, SUMBER, rekomendasi
 from src.tahun import rentang_tahun, tahun_data
 from src.topsis import shannon_entropy_weights
@@ -59,7 +59,6 @@ app.jinja_env.globals["pdf_css"] = lambda: (config.BASE_DIR / "static" / "css" /
 
 def logo_uri():
     """Huruf "o" logo Geopulse-ID (sama dengan header dashboard) sebagai data URI SVG, untuk PDF."""
-    import base64
     data = (config.BASE_DIR / "static" / "img" / "logo-o.svg").read_bytes()
     return "data:image/svg+xml;base64," + base64.b64encode(data).decode("ascii")
 
@@ -179,7 +178,7 @@ CACHE_MAKS = 20
 _CACHE = OrderedDict()              # kunci SHA1 bobot -> payload (LRU, maks 20)
 _KUNCI_BAWAAN = kunci_bobot(bobot()["entropi"])
 _BAWAAN = payload_baseline()        # diisi saat aplikasi mulai; tidak ikut tergusur dari cache
-_KUNCI = threading.Lock()
+_LOCK = threading.Lock()
 
 
 def dapatkan_payload(w):
@@ -187,12 +186,12 @@ def dapatkan_payload(w):
     kunci = kunci_bobot(w)
     if kunci == _KUNCI_BAWAAN:
         return _BAWAAN
-    with _KUNCI:
+    with _LOCK:
         if kunci in _CACHE:
             _CACHE.move_to_end(kunci)
             return _CACHE[kunci]
     hasil = hitung_aktif(w)
-    with _KUNCI:
+    with _LOCK:
         _CACHE[kunci] = hasil
         while len(_CACHE) > CACHE_MAKS:
             _CACHE.popitem(last=False)
@@ -214,6 +213,16 @@ def api_pipeline():
 
 
 # ---------------------------------------------------------------- halaman
+
+def kejadian_tahunan():
+    """Rata-rata kejadian per kecamatan tiap tahun (data/kejadian_tahunan.json); None kalau berkasnya tidak ada."""
+    try:
+        with open(config.DATA_DIR / "kejadian_tahunan.json", encoding="utf-8") as f:
+            j = json.load(f)
+        return [[t, r] for t, r in zip(j["tahun"], j["rata"])]
+    except (OSError, KeyError, ValueError):
+        return None
+
 
 @app.route("/")
 def ringkasan():
@@ -239,16 +248,6 @@ def ringkasan():
     return render_template("ringkasan.html", stats=stats, top3=df.head(3).to_dict("records"),
                            colors=CLUSTER_COLORS, kpi_grafik=kpi_grafik, rek=rek, catatan=CATATAN_VALIDASI, sumber_rek=SUMBER,
                            kriteria=[{"kolom": k, **v} for k, v in CRITERIA.items()])
-
-
-def kejadian_tahunan():
-    """Rata-rata kejadian per kecamatan tiap tahun (data/kejadian_tahunan.json); None kalau berkasnya tidak ada."""
-    try:
-        with open(config.DATA_DIR / "kejadian_tahunan.json", encoding="utf-8") as f:
-            j = json.load(f)
-        return [[t, r] for t, r in zip(j["tahun"], j["rata"])]
-    except (OSError, KeyError, ValueError):
-        return None
 
 
 def interpretasi_kriteria():
